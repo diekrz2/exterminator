@@ -24,6 +24,9 @@ Default Theme:
 - elmextensions
 - python3-psutil
 
+>[!IMPORTANT]
+>This app requires some elmextensions bindings to function. The ones included in the project with the relevant license were taken from: https://github.com/BodhiDev/python3-elm-extensions The content of "sortedlist.py" has been altered to make the scrollbar work correctly. For the original file, always refer to the link to the BodhiDev repo.
+
 ## Installation:
 ```
 meson setup build
