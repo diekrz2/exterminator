@@ -1,0 +1,77 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the exterminator package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: exterminator 0.3.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-18 13:34+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: data/exterminator.desktop.in:3
+msgid "Exterminator"
+msgstr ""
+
+#: data/exterminator.desktop.in:4
+msgid "Task Manager"
+msgstr ""
+
+#: data/exterminator.desktop.in:5
+msgid "Simple task manager"
+msgstr ""
+
+#: data/exterminator.desktop.in:6
+msgid "task;process;kill;cpu;memory;"
+msgstr ""
+
+#: src/exterminator.py.in:80
+msgid ""
+"<hilight>Exterminator</hilight> is a simple task manager written in "
+"Elementary and Python."
+msgstr ""
+
+#: src/exterminator.py.in:200
+msgid "Memory Usage:"
+msgstr ""
+
+#: src/exterminator.py.in:205 src/exterminator.py.in:308
+#, python-format
+msgid "%(used).0f MB out of %(total).0f MB"
+msgstr ""
+
+#: src/exterminator.py.in:211
+msgid "CPU Usage:"
+msgstr ""
+
+#: src/exterminator.py.in:221
+msgid "PID"
+msgstr ""
+
+#: src/exterminator.py.in:221
+msgid "Process Name"
+msgstr ""
+
+#: src/exterminator.py.in:221
+msgid "CPU"
+msgstr ""
+
+#: src/exterminator.py.in:221
+msgid "Memory"
+msgstr ""
+
+#: src/exterminator.py.in:221
+msgid "User"
+msgstr ""
+
+#: src/exterminator.py.in:230
+msgid "Kill Selected Processes"
+msgstr ""
