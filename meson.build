@@ -26,7 +26,7 @@ configure_file(
   install_mode: 'rwxr-xr-x')
 
 # bundled subset of elmextensions (AboutWindow, SortedList)
-install_subdir('exterminator_ext',
+install_subdir('src/exterminator_ext',
   install_dir: pkgdatadir,
   exclude_directories: ['__pycache__'])
 
