@@ -8,8 +8,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: exterminator 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 13:34+0000\n"
-"PO-Revision-Date: 2026-12-18 21:37+0100\n"
+"POT-Creation-Date: 2026-12-19 20:47+0100\n"
+"PO-Revision-Date: 2026-12-19 21:37+0100\n"
 "Last-Translator: diekrz2\n"
 "Language-Team: \n"
 "Language: it\n"
@@ -17,63 +17,99 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: data/exterminator.desktop.in:3
-msgid "Exterminator"
-msgstr "Exterminator"
-
-#: data/exterminator.desktop.in:4
-msgid "Task Manager"
-msgstr "Gestore delle attività"
-
-#: data/exterminator.desktop.in:5
-msgid "Simple task manager"
-msgstr "Semplice gestore delle attività"
-
-#: data/exterminator.desktop.in:6
-msgid "task;process;kill;cpu;memory;"
-msgstr "attività;processo;uccidi;cpu;memoria;"
-
-#: src/exterminator.py.in:80
+#: src/exterminator.py.in:58
 msgid ""
 "<hilight>Exterminator</hilight> is a simple task manager written in "
 "Elementary and Python."
 msgstr ""
-"<hilight>Exterminator</hilight> un gestore delle attività semplice scritto con "
-"Elementary e Python."
+"<hilight>Exterminator</hilight> e' un gestore delle attività semplice scritto "
+"con Elementary e Python."
 
-#: src/exterminator.py.in:200
+#: src/exterminator.py.in:247
 msgid "Memory Usage:"
 msgstr "Utilizzo Memoria:"
 
-#: src/exterminator.py.in:205 src/exterminator.py.in:308
+#: src/exterminator.py.in:249
+msgid "RAM"
+msgstr "RAM"
+
+#: src/exterminator.py.in:258
+msgid "Swap"
+msgstr "Swap"
+
+#: src/exterminator.py.in:271
+msgid "CPU Usage:"
+msgstr "Utilizzo CPU:"
+
+#: src/exterminator.py.in:275
+msgid "Total"
+msgstr "Totale"
+
+#: src/exterminator.py.in:304
+msgid "PID"
+msgstr "PID"
+
+#: src/exterminator.py.in:305
+msgid "Process Name"
+msgstr "Nome Processo"
+
+#: src/exterminator.py.in:306
+msgid "CPU"
+msgstr "CPU"
+
+#: src/exterminator.py.in:307
+msgid "Memory"
+msgstr "Memoria"
+
+#: src/exterminator.py.in:308
+msgid "User"
+msgstr "Utente"
+
+#: src/exterminator.py.in:320
+msgid "Kill Selected Processes"
+msgstr "Uccidi i processi selezionati"
+
+#: src/exterminator.py.in:324
+msgid "Options"
+msgstr "Opzioni"
+
+#: src/exterminator.py.in:329
+msgid "Info"
+msgstr "Info"
+
+#: src/exterminator.py.in:370
 #, python-format
 msgid "%(used).0f MB out of %(total).0f MB"
 msgstr "%(used).0f MB su %(total).0f MB"
 
-#: src/exterminator.py.in:211
-msgid "CPU Usage:"
-msgstr "Utilizzo CPU:"
+#: src/exterminator.py.in:380
+msgid "No swap"
+msgstr "No swap"
 
-#: src/exterminator.py.in:221
-msgid "PID"
-msgstr "PID"
+#: src/exterminator.py.in:409
+msgid "Show CPU usage per core"
+msgstr "Mostra ultilizzo CPU per core"
 
-#: src/exterminator.py.in:221
-msgid "Process Name"
-msgstr "Nome Processo"
+#: src/exterminator.py.in:410
+msgid "Show swap usage"
+msgstr "Mostra utilizzo swap"
 
-#: src/exterminator.py.in:221
-msgid "CPU"
-msgstr "CPU"
+#: src/exterminator.py.in:529
+msgid "About"
+msgstr "Su Exterminator"
 
-#: src/exterminator.py.in:221
-msgid "Memory"
-msgstr "Memoria"
+#: data/exterminator.desktop.in:2
+msgid "Exterminator"
+msgstr "Exterminator"
 
-#: src/exterminator.py.in:221
-msgid "User"
-msgstr "Utente"
+#: data/exterminator.desktop.in:3
+msgid "Task Manager"
+msgstr "Gestore delle attività"
 
-#: src/exterminator.py.in:230
-msgid "Kill Selected Processes"
-msgstr "Uccidi i processi selezionati"
+#: data/exterminator.desktop.in:4
+msgid "Simple task manager"
+msgstr "Semplice gestore delle attività"
+
+#: data/exterminator.desktop.in:5
+msgid "task;process;kill;cpu;memory;"
+msgstr "attività;processo;uccidi;cpu;memoria;"
