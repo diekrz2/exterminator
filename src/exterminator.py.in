@@ -2,6 +2,7 @@
 # encoding: utf-8
 
 import gettext
+import json
 import os
 import sys
 import efl.elementary as elm
@@ -14,18 +15,20 @@ import queue
 from efl.elementary.box import Box
 from efl.elementary.button import Button
 from efl.elementary.check import Check
+from efl.elementary.ctxpopup import Ctxpopup
 from efl.elementary.label import Label
 from efl.elementary.icon import Icon
 from efl.elementary.frame import Frame
 from efl.elementary.progressbar import Progressbar
+from efl.elementary.table import Table
 from efl.elementary.window import StandardWindow
 from efl.elementary.flip import Flip, ELM_FLIP_CUBE_DOWN
 from efl.evas import EVAS_HINT_EXPAND, EVAS_HINT_FILL
 from efl import ecore
 
 __author__ = "Jeff Hoogland"
-__contributors__ = ["Jeff Hoogland", "Scimmia"]
-__copyright__ = "Copyright (C) 2014 Bodhi Linux"
+__contributors__ = ["Jeff Hoogland", "Scimmia", "diekrz2"]
+__copyright__ = "Copyright (C) 2014 Bodhi Linux, 2026 Bodhi Linux"
 # Substituted at configure time by meson (see meson.build)
 __version__ = "@VERSION@"
 PKGDATADIR = "@PKGDATADIR@"
@@ -61,6 +64,7 @@ AUTHORS = """
 <hilight>Jeff Hoogland (Jef91)</hilight><br>
 <link><a href=http://www.jeffhoogland.com>Contact</a></link><br><br>
 Scimmia<br><br>
+diekrz2<br><br>
 </align>
 """
 
@@ -108,6 +112,37 @@ EXPAND_BOTH = EVAS_HINT_EXPAND, EVAS_HINT_EXPAND
 EXPAND_HORIZ = EVAS_HINT_EXPAND, 0.0
 FILL_BOTH = EVAS_HINT_FILL, EVAS_HINT_FILL
 FILL_HORIZ = EVAS_HINT_FILL, 0.5
+
+CONFIG_DIR = os.path.join(
+    os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
+    "exterminator")
+CONFIG_FILE = os.path.join(CONFIG_DIR, "settings.json")
+DEFAULT_SETTINGS = {"show_cores": False, "show_swap": False}
+
+
+def loadSettings():
+    settings = dict(DEFAULT_SETTINGS)
+    try:
+        with open(CONFIG_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return settings
+    if isinstance(data, dict):
+        for key in settings:
+            if isinstance(data.get(key), bool):
+                settings[key] = data[key]
+    return settings
+
+
+def saveSettings(settings):
+    tmp = CONFIG_FILE + ".tmp"
+    try:
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(settings, f, indent=2)
+        os.replace(tmp, CONFIG_FILE)
+    except OSError as e:
+        print("Cannot save settings: %s" % e, file=sys.stderr)
 
 
 class ThreadedFunction(object):
@@ -181,6 +216,10 @@ class TaskManager(Box):
         self.win = win = parent
         self.appstokill = []
         self.process = {}
+        self.settings = loadSettings()
+        self.packed = {}
+        self.user = getpass.getuser()
+        self.cpuCount = psutil.cpu_count() or 1
 
         self.threadedFunction = ThreadedFunction(self.refreshGUI)
         self.gettingData = False
@@ -197,6 +236,9 @@ class TaskManager(Box):
         # Totals in MB
         ramtota = float(ram.total) / (1048576)
         ramused = ramtota * ram.percent * .01
+        swap = psutil.swap_memory()
+        swaptota = float(swap.total) / (1048576)
+        swapused = float(swap.used) / (1048576)
 
         ramframe = self.ramframe = Frame(self.win)
         ramframe.show()
@@ -204,13 +246,25 @@ class TaskManager(Box):
         ramframe.size_hint_align = FILL_BOTH
         ramframe.text_set(_("Memory Usage:"))
 
-        self.rambar = rambar = Progressbar(self.win, span_size=250,
+        self.rambar = rambar = Progressbar(self.win, text=_("RAM"),
+                                           span_size=250,
                                            size_hint_weight=EXPAND_HORIZ,
                                            size_hint_align=FILL_HORIZ)
         rambar.show()
         rambar.unit_format = self.memText(ramused, ramtota)
         rambar.value_set(ramused/ramtota)
-        ramframe.content = rambar
+
+        # shown only when "Show swap usage" is ticked (see applyOptions)
+        self.swapbar = Progressbar(self.win, text=_("Swap"), span_size=250,
+                                   size_hint_weight=EXPAND_HORIZ,
+                                   size_hint_align=FILL_HORIZ)
+        self.setSwap(swapused, swaptota)
+
+        self.rambox = rambox = Box(self.win, size_hint_weight=EXPAND_HORIZ,
+                                   size_hint_align=FILL_HORIZ)
+        rambox.pack_end(rambar)
+        rambox.show()
+        ramframe.content = rambox
 
         cpuframe = self.cpuframe = Frame(self.win)
         cpuframe.show()
@@ -218,12 +272,34 @@ class TaskManager(Box):
         cpuframe.size_hint_weight = (EVAS_HINT_EXPAND, 0.0)
         cpuframe.size_hint_align = FILL_BOTH
 
-        self.cpubar = cpubar = Progressbar(self.win, span_size=250,
+        self.cpubar = cpubar = Progressbar(self.win, text=_("Total"),
+                                           span_size=250,
                                            size_hint_weight=EXPAND_HORIZ,
                                            size_hint_align=FILL_HORIZ)
         cpubar.show()
         cpubar.value_set(cpu)
-        cpuframe.content = cpubar
+
+        # one small bar per core, in a grid; shown only when
+        # "Show CPU usage per core" is ticked (see applyOptions)
+        self.coretable = Table(self.win, homogeneous=True,
+                               size_hint_weight=EXPAND_HORIZ,
+                               size_hint_align=FILL_HORIZ)
+        self.corebars = []
+        columns = min(self.cpuCount, 2 if self.cpuCount <= 16 else 4)
+        for n in range(self.cpuCount):
+            bar = Progressbar(self.win, text=str(n),
+                              span_size=100 if columns <= 2 else 60,
+                              size_hint_weight=EXPAND_HORIZ,
+                              size_hint_align=FILL_HORIZ)
+            bar.show()
+            self.corebars.append(bar)
+            self.coretable.pack(bar, n % columns, n // columns, 1, 1)
+
+        self.cpubox = cpubox = Box(self.win, size_hint_weight=EXPAND_HORIZ,
+                                   size_hint_align=FILL_HORIZ)
+        cpubox.pack_end(cpubar)
+        cpubox.show()
+        cpuframe.content = cpubox
 
         titles = [(_("PID"), True),
                   (_("Process Name"), True),
@@ -240,18 +316,19 @@ class TaskManager(Box):
         slist.show()
 
         kills = Button(self.win, size_hint_weight=EXPAND_HORIZ,
-                       size_hint_align=FILL_HORIZ)
+                       size_hint_align=FILL_BOTH)
         kills.text = _("Kill Selected Processes")
         kills.callback_clicked_add(self.kill_selected)
         kills.show()
 
-        icon = Icon(self.win, thumb='True')
-        icon.standard_set('help-about')
+        options = Button(self.win, text=_("Options"),
+                         size_hint_align=FILL_BOTH)
+        options.callback_clicked_add(self.showOptions)
+        options.show()
 
-        about = Button(self.win, size_hint_align=(1.0, 0.0))
-        about.content = icon
-        about.callback_clicked_add(self.showAbout)
-        about.show()
+        info = Button(self.win, text=_("Info"), size_hint_align=FILL_BOTH)
+        info.callback_clicked_add(self.showAbout)
+        info.show()
 
         tbox = Box(win)
         tbox.horizontal = True
@@ -263,7 +340,8 @@ class TaskManager(Box):
                    size_hint_align=FILL_HORIZ)
         bbox.horizontal = True
         bbox.pack_end(kills)
-        bbox.pack_end(about)
+        bbox.pack_end(options)
+        bbox.pack_end(info)
         bbox.show()
 
         wheel = Progressbar(self, pulse_mode=True,
@@ -285,13 +363,60 @@ class TaskManager(Box):
         self.pidstoupdate = {}
         self.pidstoremove = []
 
-        self.user = getpass.getuser()
-        self.cpuCount = psutil.cpu_count() or 1
+        self.applyOptions()
 
     @staticmethod
     def memText(used, total):
         return _("%(used).0f MB out of %(total).0f MB") % {
             "used": used, "total": total}
+
+    def setSwap(self, used, total):
+        if total > 0:
+            self.swapbar.disabled = False
+            self.swapbar.unit_format = self.memText(used, total)
+            self.swapbar.value_set(used / total)
+        else:
+            self.swapbar.disabled = True
+            self.swapbar.unit_format = _("No swap")
+            self.swapbar.value_set(0.0)
+
+    def setPacked(self, key, box, widget, show):
+        if self.packed.get(key, False) == show:
+            return
+        self.packed[key] = show
+        if show:
+            box.pack_end(widget)
+            widget.show()
+        else:
+            box.unpack(widget)
+            widget.hide()
+
+    def applyOptions(self):
+        self.setPacked("cores", self.cpubox, self.coretable,
+                       self.settings["show_cores"])
+        self.setPacked("swap", self.rambox, self.swapbar,
+                       self.settings["show_swap"])
+
+    def optionToggled(self, ck, key):
+        self.settings[key] = bool(ck.state_get())
+        saveSettings(self.settings)
+        self.applyOptions()
+
+    def showOptions(self, btn):
+        ctx = Ctxpopup(self.win)
+        ctx.callback_dismissed_add(lambda obj: obj.delete())
+        box = Box(ctx)
+        for key, label in (("show_cores", _("Show CPU usage per core")),
+                           ("show_swap", _("Show swap usage"))):
+            ck = Check(ctx, text=label, state=self.settings[key])
+            ck.callback_changed_add(self.optionToggled, key)
+            ck.show()
+            box.pack_end(ck)
+        box.show()
+        ctx.part_content_set("default", box)
+        x, y, w, h = btn.geometry
+        ctx.move(x + w // 2, y + h // 2)
+        ctx.show()
 
     def update(self, stuff=None, otherstuff=None):
         if not self.gettingData:
@@ -323,8 +448,11 @@ class TaskManager(Box):
         self.slist.update()
 
         self.cpubar.value_set(self.cpu)
+        for bar, value in zip(self.corebars, self.cpus):
+            bar.value_set(value)
         self.rambar.value_set(self.ramused/self.ramtota)
         self.rambar.unit_format = self.memText(self.ramused, self.ramtota)
+        self.setSwap(self.swapused, self.swaptota)
 
         if self.flip.front_visible:
             self.flip.go(ELM_FLIP_CUBE_DOWN)
@@ -375,22 +503,30 @@ class TaskManager(Box):
             if pid not in currentpids:
                 self.pidstoremove.append(pid)
 
-        self.cpu = psutil.cpu_percent(interval=1) / 100.0
+        percpu = psutil.cpu_percent(interval=1, percpu=True)
+        self.cpus = [c / 100.0 for c in percpu]
+        self.cpu = sum(percpu) / (len(percpu) or 1) / 100.0
         ram = psutil.virtual_memory()
+        swap = psutil.swap_memory()
 
         # Totals in MB
         self.ramtota = float(ram.total) / (1048576)
         self.ramused = self.ramtota * ram.percent * .01
+        self.swaptota = float(swap.total) / (1048576)
+        self.swapused = float(swap.used) / (1048576)
 
     def showAbout(self, obj=False):
         try:
-            AboutWindow(self, title="Exterminator",
-                        standardicon="exterminator",
-                        version=__version__, authors=AUTHORS,
-                        licen=LICENSE, webaddress=__github__,
-                        info=INFO)
+            about = AboutWindow(self, title="Exterminator",
+                                standardicon="exterminator",
+                                version=__version__, authors=AUTHORS,
+                                licen=LICENSE, webaddress=__github__,
+                                info=INFO)
         except InstanceError:
-            pass
+            return
+        # AboutWindow only sets the window *name*: without a title the
+        # shelf entry is blank
+        about.title = _("About")
 
 
 class Process(list):
