@@ -3,10 +3,11 @@ from efl.elementary.box import Box
 from efl.elementary.button import Button
 from efl.elementary.label import Label
 from efl.elementary.panes import Panes
-from efl.elementary.scroller import Scroller, ELM_SCROLLER_POLICY_OFF,\
+from efl.elementary.scroller import Scroller, ELM_SCROLLER_POLICY_OFF, \
      ELM_SCROLLER_POLICY_AUTO
+from efl.elementary.table import Table
 # pylint: disable=no-name-in-module
-from efl.evas import EVAS_HINT_EXPAND, EVAS_HINT_FILL
+from efl.evas import EVAS_HINT_EXPAND, EVAS_HINT_FILL, Rectangle
 
 EXPAND_BOTH = EVAS_HINT_EXPAND, EVAS_HINT_EXPAND
 EXPAND_HORIZ = EVAS_HINT_EXPAND, 0.0
@@ -65,8 +66,14 @@ class SortedList(Scroller):
                                  size_hint_align=FILL_BOTH)
         self.scroller.policy_set(ELM_SCROLLER_POLICY_OFF,
                                  ELM_SCROLLER_POLICY_AUTO)
-        self.scroller.content = list_pane
+        # Panes report a minimum size of 0, so both the header and the list
+        # collapse. Each pane is wrapped in a Table together with an invisible
+        # spacer whose minimum size is set by update_spacer().
+        self.list_table, self.spacer = self.wrap_pane(list_pane)
+        self.header_table, self.header_spacer = self.wrap_pane(header)
+        self.scroller.content = self.list_table
         self.scroller.show()
+        self.scroller.on_resize_add(self.cb_scroller_resize)
 
         self.headers = []
         self.headers.append(header)
@@ -77,15 +84,15 @@ class SortedList(Scroller):
         if titles is not None:
             self.header_row_pack(titles)
 
-        self.main_box.pack_end(header)
+        self.main_box.pack_end(self.header_table)
         self.main_box.pack_end(self.scroller)
 
         self.content = self.main_box
         self.show()
 
     def header_row_pack(self, titles):
-        '''Takes a list (or a tuple) of tuples (string, bool, int) and packs them to
-        the first row of the table.'''
+        '''Takes a list (or a tuple) of tuples (string, bool, int) and
+        packs them to the first row of the table.'''
 
         assert isinstance(titles, (list, tuple))
         for _t in titles:
@@ -154,6 +161,38 @@ class SortedList(Scroller):
                 self.headers[count - 1].part_content_set("right", btn)
 
             self.lists.append(box)
+
+    def wrap_pane(self, pane):
+        '''Put a pane in a Table that is exactly as big as its spacer.'''
+        spacer = Rectangle(self.evas, color=(0, 0, 0, 0))
+        spacer.show()
+        table = Table(self,
+                      size_hint_weight=(0.0, 0.0),
+                      size_hint_align=(0.0, 0.0))
+        # the header Panes were created with vertical align 0.5 and would
+        # stay 0 high inside the cell: make the pane fill it
+        pane.size_hint_weight = EXPAND_BOTH
+        pane.size_hint_align = FILL_BOTH
+        table.pack(spacer, 0, 0, 1, 1)
+        table.pack(pane, 0, 0, 1, 1)
+        table.show()
+        return table, spacer
+
+    def update_spacer(self):
+        '''Size list and header: viewport width, height needed by the rows.'''
+        try:
+            width = self.scroller.region_get()[2]
+        except AttributeError:
+            width = 0
+        width = width or self.scroller.geometry[2]
+        rows_h = max([box.size_hint_min[1] for box in self.lists] or [0])
+        head_h = max([btn.size_hint_min[1] for btn in self.header_row] or [0])
+        self.spacer.size_hint_min = (width, rows_h)
+        self.header_spacer.size_hint_min = (width, head_h)
+
+    def cb_scroller_resize(self, obj):
+        '''Keep the width in step with the window'''
+        self.update_spacer()
 
     # pylint: disable=no-self-use
     def cb_resize_pane(self, obj):
@@ -273,6 +312,7 @@ class SortedList(Scroller):
 
         self.rows.sort(key=lambda e: e[col].data.get("sort_data", e[col].text))
         self.sort_column = col
+        self.update_spacer()
 
     def update(self):
         '''Update'''
